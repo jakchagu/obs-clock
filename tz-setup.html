@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TZ Setup</title>
+<!-- Reference page for setting the classroom clock's time zone. Local, no network. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #09383B; color: #FAF5F1; font-family: Arial, sans-serif; overflow: hidden; }
+  .wrap { padding: 44px 80px; }
+  h1 { margin: 0 0 8px; font-size: 64px; font-weight: 400; color: #FFFFFF; }
+  p.how { margin: 0 0 24px; font-size: 26px; line-height: 1.4; color: #D9FFFC; }
+  code, .tz { font-family: "Courier New", monospace; }
+  p.how code { background: #101414; padding: 2px 10px; border-radius: 4px; color: #C1ECFF; }
+  table { border-collapse: collapse; width: 100%; font-size: 27px; }
+  th { text-align: left; font-weight: 400; font-size: 24px; color: #45F5E6; text-transform: uppercase; letter-spacing: .08em; padding: 0 0 12px; }
+  td { padding: 8px 0; border-top: 1px solid rgba(250,245,241,.18); }
+  td.time { color: #C1ECFF; font-variant-numeric: tabular-nums; width: 220px; }
+  td.label { width: 170px; }
+  td.tz { color: #FFFFFF; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Set the classroom clock</h1>
+  <p class="how">Find the class's zone below. Open <b>Clock (Edit URL for TZ)</b> &gt; Properties and change the URL's
+    <code>tz=</code> to the text in the right column. Use the label in the return line, e.g. "EST Return 2:45 PM".</p>
+  <table>
+    <thead><tr><th>Region</th><th>Now</th><th>Label</th><th>tz=</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<script>
+(function () {
+  var ZONES = [
+    ["US Eastern", "US/Eastern"],
+    ["US Central", "US/Central"],
+    ["US Mountain", "US/Mountain"],
+    ["US Pacific", "US/Pacific"],
+    ["UK", "GB"],
+    ["Ireland", "Eire"],
+    ["Central Europe", "CET"],
+    ["India", "IST"],
+    ["Singapore", "Singapore"],
+    ["Hong Kong", "Hongkong"],
+    ["China", "PRC"],
+    ["Japan", "Japan"],
+    ["Korea", "ROK"],
+    ["Australia East (Sydney, Melbourne, Canberra)", "Australia/ACT"],
+    ["Australia West (Perth)", "Australia/West"],
+    ["New Zealand", "NZ"]
+  ];
+  // Short labels for the return line; Intl gives "GMT+5:30" style names for some zones, so name them here.
+  var LABELS = {
+    "US/Eastern": ["EST", "EDT"], "US/Central": ["CST", "CDT"], "US/Mountain": ["MST", "MDT"], "US/Pacific": ["PST", "PDT"],
+    "GB": ["GMT", "BST"], "Eire": ["GMT", "IST (Irish)"], "CET": ["CET", "CEST"], "IST": ["IST", "IST"],
+    "Singapore": ["SGT", "SGT"], "Hongkong": ["HKT", "HKT"], "PRC": ["CST (China)", "CST (China)"], "Japan": ["JST", "JST"],
+    "ROK": ["KST", "KST"], "Australia/ACT": ["AEST", "AEDT"], "Australia/West": ["AWST", "AWST"], "NZ": ["NZST", "NZDT"]
+  };
+  function offset(tz, d) {
+    var p = {}; new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+      .formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+    return (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute) - Math.floor(d.getTime() / 60000) * 60000) / 60000;
+  }
+  function isDst(tz, d) {
+    var y = d.getUTCFullYear(), jan = offset(tz, new Date(Date.UTC(y, 0, 1))), jul = offset(tz, new Date(Date.UTC(y, 6, 1)));
+    return jan !== jul && offset(tz, d) === Math.max(jan, jul);
+  }
+  var rows = document.getElementById("rows");
+  ZONES.forEach(function (z) {
+    var tr = document.createElement("tr");
+    tr.innerHTML = '<td></td><td class="time"></td><td class="label"></td><td class="tz"></td>';
+    tr.children[0].textContent = z[0]; tr.children[3].textContent = z[1];
+    rows.appendChild(tr); z.push(tr);
+  });
+  function tick() {
+    var d = new Date();
+    ZONES.forEach(function (z) {
+      z[2].children[1].textContent = new Intl.DateTimeFormat("en-US", { timeZone: z[1], hour: "numeric", minute: "2-digit" }).format(d);
+      var l = LABELS[z[1]]; z[2].children[2].textContent = l ? l[isDst(z[1], d) ? 1 : 0] : "";
+    });
+    setTimeout(tick, (60 - d.getSeconds()) * 1000 + 50);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

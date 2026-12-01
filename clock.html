@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OBS Clock</title>
+<!--
+  Local OBS clock overlay. No network, no libraries.
+  Open as a local file in an OBS Browser Source and add options after "?" in the URL,
+  or edit the DEFAULTS block below and use the "Local file" checkbox.
+
+  Options (all optional):
+    format   Token format. Default "h:mm A".
+             Tokens: YYYY YY MMMM MMM MM M DD D dddd ddd HH H hh h mm m ss s A a ZZ
+             Text in [brackets] is printed as is, e.g. [ET] or [Local time:].
+    tz       IANA zone, e.g. US/Eastern, America/Chicago, Europe/London, UTC. Default: system zone.
+    zones    Several clocks, comma separated: America/Chicago|CT,Europe/London|UK
+             (zone|label). Overrides tz.
+    label    Label shown next to a single clock (e.g. CT).
+    date     Second line format, e.g. date=dddd, MMMM D. Empty = no date line.
+    font     CSS font family. Default "Segoe UI", sans-serif.
+    size     Font size in px. Default 96.
+    weight   Font weight. Default 600.
+    color    Text color, CSS name or hex without # (e.g. ffffff). Default white.
+    shadow   0 = none, 1 = soft drop shadow (default), 2 = outline + shadow.
+    align    right (default), left, center.
+    pad      Padding in px around the text. Default 0.
+    bg       Background color, e.g. 00000080. Default transparent.
+    blink    1 = blink the first ":" every second.
+    style    Accepted for compatibility with the old link: style=format=h:mm A sets format.
+
+  Styling can also live in the browser source's Custom CSS box instead of the URL, e.g.
+    :root { --font: Arial, sans-serif; --size: 64px; --weight: 400; --color: #45F5E6; --shadow: none; }
+  (a URL option, when given, wins over the CSS box).
+-->
+<style>
+  :root { --font: "Segoe UI", system-ui, sans-serif; --size: 96px; --weight: 600; --color: #fff;
+          --shadow: 0 2px 6px rgba(0,0,0,.65); --align: right; --pad: 0px; --bg: transparent; }
+  html, body { margin: 0; padding: 0; background: rgba(0,0,0,0); overflow: hidden; }
+  html, body { height: 100%; }
+  body { text-align: var(--align); display: flex; flex-direction: column; justify-content: center; }
+  body.al-right { align-items: flex-end; } body.al-center { align-items: center; } body.al-left { align-items: flex-start; }
+  #wrap { display: inline-block; padding: var(--pad); background: var(--bg); border-radius: 12px;
+          font-family: var(--font); font-weight: var(--weight); color: var(--color);
+          text-shadow: var(--shadow); line-height: 1.1; text-align: var(--align); }
+  .clock { white-space: nowrap; font-size: var(--size); font-variant-numeric: tabular-nums; }
+  .clock + .clock { margin-top: .15em; }
+  .label { font-size: .45em; opacity: .85; margin-left: .35em; }
+  .date { font-size: .4em; opacity: .9; }
+  .blink-off .colon { visibility: hidden; }
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<script>
+(function () {
+  // Edit these if you prefer not to use URL options.
+  var DEFAULTS = {
+    format: "h:mm A", tz: "", zones: "", label: "", date: "",
+    font: "", size: "", weight: "", color: "", shadow: "",
+    align: "right", pad: "", bg: "", blink: "0"
+  };
+
+  var q = new URLSearchParams(location.search);
+  var o = {};
+  Object.keys(DEFAULTS).forEach(function (k) { o[k] = q.has(k) ? q.get(k) : DEFAULTS[k]; });
+
+  // Old link compatibility: ?style=format=h:mm A
+  var style = q.get("style");
+  if (style && !q.has("format")) {
+    style.split(/[;&]/).forEach(function (pair) {
+      var i = pair.indexOf("=");
+      if (i > 0 && pair.slice(0, i).trim() === "format") o.format = pair.slice(i + 1);
+    });
+  }
+
+  var root = document.documentElement.style;
+  function color(v) { return /^[0-9a-f]{3,8}$/i.test(v) ? "#" + v : v; }
+  if (o.font) root.setProperty("--font", o.font);
+  if (o.size) root.setProperty("--size", parseFloat(o.size) + "px");
+  if (o.weight) root.setProperty("--weight", o.weight);
+  if (o.color) root.setProperty("--color", color(o.color));
+  if (o.bg) root.setProperty("--bg", color(o.bg));
+  if (o.pad) root.setProperty("--pad", parseFloat(o.pad) + "px");
+  if (o.align) root.setProperty("--align", o.align);
+  document.body.classList.add("al-" + (o.align || "right"));
+  if (o.shadow) root.setProperty("--shadow",
+    o.shadow === "0" ? "none" :
+    o.shadow === "2" ? "-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 3px 8px rgba(0,0,0,.7)" :
+    "0 2px 6px rgba(0,0,0,.65)");
+
+  // Clocks to show
+  var list = [];
+  if (o.zones) {
+    o.zones.split(",").forEach(function (z) {
+      var p = z.split("|"); if (p[0].trim()) list.push({ tz: p[0].trim(), label: (p[1] || "").trim() });
+    });
+  } else {
+    list.push({ tz: o.tz || undefined, label: o.label });
+  }
+
+  // Build one Intl formatter per zone; fall back to system zone if a name is invalid.
+  list.forEach(function (c) {
+    try { c.fmt = mk(c.tz); } catch (e) { c.err = true; c.fmt = mk(undefined); }
+    var el = document.createElement("div"); el.className = "clock";
+    el.innerHTML = '<span class="t"></span>' + (c.label ? '<span class="label"></span>' : "") +
+                   (o.date ? '<div class="date"></div>' : "");
+    if (c.label) el.querySelector(".label").textContent = c.label + (c.err ? " ?" : "");
+    document.getElementById("wrap").appendChild(el);
+    c.el = el;
+  });
+
+  function mk(tz) {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, hour12: false, year: "numeric", month: "numeric", day: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "long", timeZoneName: "short"
+    });
+  }
+
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function parts(fmt, d) {
+    var p = {}; fmt.formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+    var H = parseInt(p.hour, 10) % 24;
+    return { Y: +p.year, M: +p.month, D: +p.day, H: H, m: +p.minute, s: +p.second, wd: p.weekday, zn: p.timeZoneName };
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  var TOKENS = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|DD|D|dddd|ddd|HH|H|hh|h|mm|m|ss|s|A|a|ZZ|:/g;
+  function render(f, t) {
+    var h12 = t.H % 12 || 12;
+    return f.replace(TOKENS, function (tok, lit) {
+      if (lit !== undefined) return esc(lit);
+      switch (tok) {
+        case "YYYY": return t.Y; case "YY": return String(t.Y).slice(-2);
+        case "MMMM": return MONTHS[t.M - 1]; case "MMM": return MONTHS[t.M - 1].slice(0, 3);
+        case "MM": return pad(t.M); case "M": return t.M;
+        case "DD": return pad(t.D); case "D": return t.D;
+        case "dddd": return t.wd; case "ddd": return t.wd.slice(0, 3);
+        case "HH": return pad(t.H); case "H": return t.H;
+        case "hh": return pad(h12); case "h": return h12;
+        case "mm": return pad(t.m); case "m": return t.m;
+        case "ss": return pad(t.s); case "s": return t.s;
+        case "A": return t.H < 12 ? "AM" : "PM"; case "a": return t.H < 12 ? "am" : "pm";
+        case "ZZ": return esc(t.zn || "");
+        case ":": return '<span class="colon">:</span>';
+      }
+      return tok;
+    });
+  }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+
+  var showSeconds = /s/.test(o.format.replace(/\[[^\]]*\]/g, ""));
+  function tick() {
+    var d = new Date();
+    list.forEach(function (c) {
+      var t = parts(c.fmt, d);
+      var html = render(o.format, t);
+      var tEl = c.el.querySelector(".t");
+      if (tEl.innerHTML !== html) tEl.innerHTML = html;
+      if (o.date) {
+        var ds = render(o.date, t).replace(/<[^>]+>/g, "");
+        var dEl = c.el.querySelector(".date");
+        if (dEl.textContent !== ds) dEl.textContent = ds;
+      }
+    });
+    if (o.blink === "1") document.body.classList.toggle("blink-off", d.getSeconds() % 2 === 1);
+    // Wake just after the next second (or minute) boundary so the display never lags.
+    var ms = d.getMilliseconds();
+    var wait = (showSeconds || o.blink === "1") ? 1000 - ms : (60 - d.getSeconds()) * 1000 - ms;
+    setTimeout(tick, wait + 15);
+  }
+  tick();
+  // Resync after sleep/hidden scenes or clock changes.
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
+})();
+</script>
+</body>
+</html>

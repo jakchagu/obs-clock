@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand Grid</title>
+<!--
+  Animated Rubrik grid background ("Motion: The Grid", Version 1, Brand Guidelines 1.1):
+  points fade in from the bottom-left corner to the top-right, horizontal lines draw left to right,
+  vertical lines draw bottom to top, the full grid holds, then the build repeats.
+  Teal-100 background with tone-on-tone Teal-75 points and lines, kept quiet behind white text. No network needed.
+  By default the grid covers the whole page. Optional URL options: ?cols=7&rows=5&gap=110&x=1000&y=120&hold=8&bg=09383B&ink=0,135,131
+  (x and y = top-left of the grid in px; hold = seconds the full grid stays before rebuilding)
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  function n(k, d) { var v = parseFloat(q.get(k)); return isNaN(v) ? d : v; }
+  var COLS = n("cols", 7), ROWS = n("rows", 5), GAP = n("gap", 110), HOLD = n("hold", 8);
+  var BG = "#" + (q.get("bg") || "09383B"), INK = q.get("ink") || "0,135,131";
+  var c = document.getElementById("c"), g = c.getContext("2d"), W, H, X0, Y0;
+
+  function size() {
+    var r = window.devicePixelRatio || 1;
+    W = innerWidth; H = innerHeight; c.width = W * r; c.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
+    // default: the grid covers the whole page, centered; cols/rows/x/y in the URL override this
+    if (!q.has("cols")) COLS = Math.ceil(W / GAP) + 1;
+    if (!q.has("rows")) ROWS = Math.ceil(H / GAP) + 1;
+    X0 = q.has("x") ? n("x", 0) : (W - (COLS - 1) * GAP) / 2;
+    Y0 = q.has("y") ? n("y", 0) : (H - (ROWS - 1) * GAP) / 2;
+  }
+  addEventListener("resize", size); size();
+
+  // Timeline (seconds): points 0-2.4, horizontals 2.4-4.8, verticals 4.8-7.2, hold, fade 1.2
+  var P = 2.4, L = 2.4, FADE = 1.2, CYCLE = P + 2 * L + HOLD + FADE;
+  var BGC = [parseInt(BG.substr(1,2),16), parseInt(BG.substr(3,2),16), parseInt(BG.substr(5,2),16)], INKC = INK.split(",").map(Number);
+  function mix(a) { return "rgb(" + [0,1,2].map(function (k) { return Math.round(BGC[k] + (INKC[k] - BGC[k]) * a); }).join(",") + ")"; }
+  function ease(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function px(i) { return X0 + i * GAP; }
+  function py(j) { return Y0 + (ROWS - 1 - j) * GAP; } // j = 0 is the bottom row
+  var start = performance.now(), drewStill = false;
+
+  function frame(now) {
+    var t = ((now - start) / 1000) % CYCLE;
+    var still = t > P + 2 * L && t < CYCLE - FADE;
+    if (still && drewStill) { requestAnimationFrame(frame); return; }
+    drewStill = still;
+    var fade = t > CYCLE - FADE ? 1 - ease((t - (CYCLE - FADE)) / FADE) : 1;
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    var span = COLS + ROWS - 2 || 1;
+
+    // horizontal lines, staggered bottom row first, each drawing left to right
+    g.lineWidth = 1.5;
+    for (var j = 0; j < ROWS; j++) {
+      var k = ease((t - P - (j / ROWS) * L * 0.6) / (L * 0.4 + 0.001));
+      if (k <= 0) continue;
+      g.strokeStyle = mix(0.5 * fade);
+      g.beginPath(); g.moveTo(px(0), py(j)); g.lineTo(px(0) + (COLS - 1) * GAP * k, py(j)); g.stroke();
+    }
+    // vertical lines, staggered left column first, each drawing bottom to top
+    for (var i = 0; i < COLS; i++) {
+      var v = ease((t - P - L - (i / COLS) * L * 0.6) / (L * 0.4 + 0.001));
+      if (v <= 0) continue;
+      g.strokeStyle = mix(0.35 * fade);
+      g.beginPath(); g.moveTo(px(i), py(0)); g.lineTo(px(i), py(0) - (ROWS - 1) * GAP * v); g.stroke();
+    }
+    // points fade in from the bottom-left corner to the top-right
+    for (i = 0; i < COLS; i++) for (j = 0; j < ROWS; j++) {
+      var a = ease((t - ((i + j) / span) * P * 0.7) / (P * 0.3));
+      if (a <= 0) continue;
+      g.fillStyle = mix(0.7 * a * fade);
+      g.fillRect(px(i) - 5, py(j) - 5, 10, 10);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
