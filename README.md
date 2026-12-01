@@ -7,7 +7,6 @@ Live at **https://jakchagu.github.io/obs-clock/**
 | Page | What it is |
 |---|---|
 | [`clock.html`](https://jakchagu.github.io/obs-clock/clock.html) | A live clock for any time zone |
-| [`grid.html`](https://jakchagu.github.io/obs-clock/grid.html) | An animated grid background |
 | [`tz-setup.html`](https://jakchagu.github.io/obs-clock/tz-setup.html) | Time zone reference: live time and the `tz=` value for common zones |
 
 ## Clock
@@ -39,10 +38,6 @@ Live at **https://jakchagu.github.io/obs-clock/**
 Format tokens: `YYYY YY MMMM MMM MM M DD D dddd ddd HH H hh h mm m ss s A a ZZ`; text in `[brackets]` prints as is.
 
 Short zone names that work: `US/Eastern`, `US/Central`, `US/Mountain`, `US/Pacific`, `GB`, `Eire`, `CET`, `IST`, `Singapore`, `Hongkong`, `PRC`, `Japan`, `ROK`, `Australia/ACT`, `Australia/West`, `NZ`. Any IANA zone (`America/Chicago`, `Europe/Berlin`, ...) also works. Avoid `EST`/`CST`-style abbreviations: they don't follow daylight saving.
-
-## Grid
-
-Browser source URL `https://jakchagu.github.io/obs-clock/grid.html`, sized to the area it should fill. Points fade in, lines draw across, the full grid holds, then it rebuilds. Options: `?hold=8` (seconds the full grid holds), `bg=09383B` (background), `ink=0,135,131` (line color as r,g,b), `cols`, `rows`, `gap`, `x`, `y` (grid size and position in px; by default it fills the page).
 
 ## Time zone reference
 
