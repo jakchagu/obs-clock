@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>TZ Setup</title>
-<!-- Reference page for setting the classroom clock's time zone. Local, no network. -->
+<!-- Time zone reference for the OBS clock page. Option: ?source=Name of your clock source (shown in step 2). -->
 <style>
   html, body { margin: 0; height: 100%; background: #09383B; color: #FAF5F1; font-family: Arial, sans-serif; overflow: hidden; }
   .wrap { padding: 44px 80px; }
@@ -25,7 +25,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Set the classroom clock</h1>
+  <h1>Set the clock's time zone</h1>
   <div class="cols">
     <table>
       <thead><tr><th>Region</th><th>Now</th><th>Label</th><th>tz=</th></tr></thead>
@@ -34,17 +34,19 @@
     <div class="steps">
       <h2>How to set it</h2>
       <ol>
-        <li>Find your class's region in the table. Note the value in its <b>tz=</b> column.</li>
-        <li>In OBS, find the <b>Sources</b> box near the bottom of the window. Double-click <b>Clock (Edit URL for TZ)</b>. A settings window opens.</li>
+        <li>Find your region in the table. Note the value in its <b>tz=</b> column.</li>
+        <li>In OBS, find the <b>Sources</b> box near the bottom of the window. Double-click <b id="src">your clock source</b>. A settings window opens.</li>
         <li>In the <b>URL</b> box, the address ends with <code>tz=</code> and a zone, like <code>tz=Europe/Dublin</code>. Replace only the zone after <code>tz=</code> with your value.</li>
-        <li>Click <b>OK</b>. The clock at the top right of this screen changes. It should match the <b>Now</b> column for your region.</li>
-        <li>On the lab screen (the <b>Between Presentations</b> scene), start the return time with the <b>Label</b>, like "CST Return 2:45 PM".</li>
+        <li>Click <b>OK</b>. The clock changes. It should match the <b>Now</b> column for your region.</li>
+        <li>Anywhere you type a time as text, like a return time, add the <b>Label</b> so people know the zone: "CST Return 2:45 PM".</li>
       </ol>
     </div>
   </div>
 </div>
 <script>
 (function () {
+  var src = new URLSearchParams(location.search).get('source');
+  if (src) document.getElementById('src').textContent = src;
   var ZONES = [
     ["US Eastern", "US/Eastern"],
     ["US Central", "US/Central"],

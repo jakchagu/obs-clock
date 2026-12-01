@@ -41,7 +41,7 @@ Short zone names that work: `US/Eastern`, `US/Central`, `US/Mountain`, `US/Pacif
 
 ## Time zone reference
 
-Browser source URL `https://jakchagu.github.io/obs-clock/tz-setup.html` at 1920x1080. Shows each common zone's current time, its label and the `tz=` value to use in the clock URL.
+Browser source URL `https://jakchagu.github.io/obs-clock/tz-setup.html` at 1920x1080. Shows each common zone's current time, its label and the `tz=` value to use in the clock URL, with step-by-step instructions. Add `?source=` and your clock source's name (e.g. `?source=Clock`) so the steps name it.
 
 ## Updating
 
